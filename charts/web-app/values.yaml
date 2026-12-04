@@ -234,9 +234,6 @@ sendgrid:
 airtable:
   enabled: false
 
-logto:
-  enabled: false
-
 openai:
   enabled: false
 
