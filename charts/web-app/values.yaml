@@ -236,6 +236,7 @@ airtable:
 
 logto:
   enabled: false
+  app_secret: true                     # false for a single page app, which has no client secret
 
 openai:
   enabled: false
