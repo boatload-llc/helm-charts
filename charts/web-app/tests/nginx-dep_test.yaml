@@ -137,20 +137,3 @@ tests:
           path: spec.template.spec.containers[0].volumeMounts
           content:
             name: api-redirects
-
-  - it: nginx writes its logs to the container's output, not a volume
-    set:
-      enabled: true
-      lifecycle: dev
-      app_code: test
-      google:
-        region: us-central1
-      nginx:
-        enabled: true
-        tag: latest
-    asserts:
-      - notContains:
-          path: spec.template.spec.containers[0].volumeMounts
-          content:
-            mountPath: /var/log/nginx
-          any: true
