@@ -25,6 +25,8 @@ data:
     window.BACKEND_BUCKET = 'dev-test-v3-backend-bucket';
     window.STRIPE_PUBLIC_KEY = 'stripe-pubkey';
     window.API_URL = 'https://dev.example.com/';
+
+
 ---
 # Source: web-app/templates/configs.yaml
 apiVersion: v1
@@ -459,8 +461,6 @@ spec:
           mountPath: /etc/nginx/conf.d
           readOnly: true
 
-        - name: log-dir
-          mountPath: /var/log/nginx
         - name: body-dir
           mountPath: /var/lib/nginx/body
         - name: proxy-dir
@@ -480,10 +480,10 @@ spec:
 
         resources:
           requests:
-            memory: 8Mi
+            memory: 32Mi
             cpu: 0.01
           limits:
-            memory: 16Mi
+            memory: 64Mi
             cpu: 0.25
 
         startupProbe:
@@ -528,8 +528,6 @@ spec:
             items:
             - key: api.conf
               path: api.conf
-        - name: log-dir
-          emptyDir: {}
         - name: body-dir
           emptyDir: {}
         - name: proxy-dir
@@ -601,6 +599,8 @@ spec:
                 secretKeyRef:
                   name: app-secrets
                   key: django-key
+
+
 ---
 # Source: web-app/templates/ingress.yaml
 apiVersion: networking.k8s.io/v1
@@ -651,6 +651,8 @@ spec:
     cachePolicy:
       includeHost: true
       includeProtocol: true
+
+
 ---
 # Source: web-app/templates/backend-config.yaml
 apiVersion: cloud.google.com/v1
@@ -670,6 +672,8 @@ spec:
 
   securityPolicy:
     name: us-only
+
+
 ---
 # Source: web-app/templates/external-secrets.yaml
 apiVersion: external-secrets.io/v1
@@ -762,6 +766,10 @@ spec:
       metadata:
         annotations:
           linkerd.io/inject: enabled
+      resources:
+        requests:
+          cpu: 100m
+          memory: 256Mi
       dataVolumeClaimSpec:
         accessModes:
         - "ReadWriteOnce"
@@ -773,11 +781,21 @@ spec:
       postgresql:
         pg_hba:
           - host crunchydb crunchydb 0.0.0.0/0 password
-        postgresql:
-          - 'max_connections = 500'
+        parameters:
+          max_connections: 500
   backups:
     pgbackrest:
       image: registry.developers.crunchydata.com/crunchydata/crunchy-pgbackrest:ubi8-2.41-2
+      repoHost:
+        resources:
+          requests:
+            cpu: 25m
+            memory: 64Mi
+      jobs:
+        resources:
+          requests:
+            cpu: 25m
+            memory: 64Mi
       repos:
       - name: repo1
         volume:
