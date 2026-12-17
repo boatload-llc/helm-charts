@@ -84,6 +84,32 @@ tests:
           path: data["api.conf"]
           pattern: 'location ~ \\\.html\$ \{\s+root /var/www/html;\s+add_header Cache-Control "no-cache";'
 
+  - it: takes the visitor's address from a trusted proxy, so the api can limit per visitor
+    set:
+      enabled: true
+      lifecycle: dev
+      app_code: test
+      domain: example.com
+      nginx:
+        real_ip_from: [10.0.0.0/8]
+    asserts:
+      - documentIndex: 1
+        matchRegex:
+          path: data["api.conf"]
+          pattern: "set_real_ip_from 10.0.0.0/8;\\s+real_ip_header X-Real-IP;"
+
+  - it: trusts no proxy's word for the visitor's address unless told to
+    set:
+      enabled: true
+      lifecycle: dev
+      app_code: test
+      domain: example.com
+    asserts:
+      - documentIndex: 1
+        notMatchRegex:
+          path: data["api.conf"]
+          pattern: "real_ip"
+
   - it: django admin and accounts locations present when django enabled
     set:
       enabled: true

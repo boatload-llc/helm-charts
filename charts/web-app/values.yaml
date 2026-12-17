@@ -45,6 +45,7 @@ nginx:
   tag: latest
   containerPort: 3000
   healthCheckPath: /health/
+  real_ip_from: []                    # proxies whose X-Real-IP names the visitor, e.g. the cluster's pod range
   timeoutSec: 86400
   terminationGracePeriodSeconds: 120
   memory:
