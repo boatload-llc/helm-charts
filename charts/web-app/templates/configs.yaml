@@ -97,6 +97,8 @@ data:
         add_header Cache-Control "private, no-store";
     }
 
+    absolute_redirect off;
+
     location @sign_in {
         return 302 {{ .sign_in_page }}?next=$request_uri;
     }
