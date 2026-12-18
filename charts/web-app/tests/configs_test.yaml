@@ -119,3 +119,97 @@ tests:
         notMatchRegex:
           path: data["api.conf"]
           pattern: "location /admin/"
+
+  - it: serves every file to everyone unless members only is on
+    set:
+      enabled: true
+      lifecycle: dev
+      app_code: test
+      domain: example.com
+    asserts:
+      - documentIndex: 1
+        notMatchRegex:
+          path: data["api.conf"]
+          pattern: "auth_request"
+
+  - it: members only, refuses the app's files to a visitor without a session and keeps them out of shared caches
+    set:
+      enabled: true
+      lifecycle: dev
+      app_code: test
+      domain: example.com
+      members_only:
+        enabled: true
+    asserts:
+      - documentIndex: 1
+        matchRegex:
+          path: data["api.conf"]
+          pattern: 'location \^~ /members/ \{\s+auth_request /_member_session;\s+root /var/www/html;\s+add_header Cache-Control "private, no-store";'
+
+  - it: members only, asks the api whether the visitor has a session, as the host they asked for and without their request body
+    set:
+      enabled: true
+      lifecycle: dev
+      app_code: test
+      domain: example.com
+      members_only:
+        enabled: true
+        session_path: /api/v1/auth/session/
+    asserts:
+      - documentIndex: 1
+        matchRegex:
+          path: data["api.conf"]
+          pattern: 'location = /_member_session \{\s+internal;\s+proxy_pass http://api-svc.NAMESPACE.svc/api/v1/auth/session/;\s+proxy_pass_request_body off;\s+proxy_set_header Content-Length "";\s+proxy_set_header Host \$host;\s+proxy_set_header X-Forwarded-Proto \$scheme;\s+\}'
+
+  - it: members only, sends a visitor without a session who opens a page to sign in, remembering the page
+    set:
+      enabled: true
+      lifecycle: dev
+      app_code: test
+      domain: example.com
+      django:
+        enabled: false
+      members_only:
+        enabled: true
+        sign_in_page: /login
+    asserts:
+      - documentIndex: 1
+        matchRegex:
+          path: data["api.conf"]
+          pattern: 'location ~ \^\(\?!/health/\|/sitemap\)\[\^\.\]\*\$ \{\s+auth_request /_member_session;\s+error_page 401 = @sign_in;\s+root /var/www/html;\s+try_files /index.html =404;\s+add_header Cache-Control "private, no-store";\s+\}'
+      - documentIndex: 1
+        matchRegex:
+          path: data["api.conf"]
+          pattern: 'location @sign_in \{\s+return 302 /login\?next=\$request_uri;\s+\}'
+
+  - it: members only, serves the public pages and everything under them to anyone, before asking for a session
+    set:
+      enabled: true
+      lifecycle: dev
+      app_code: test
+      domain: example.com
+      members_only:
+        enabled: true
+        public_pages: [/login, /registration]
+        public_page_file: /public.html
+    asserts:
+      - documentIndex: 1
+        matchRegex:
+          path: data["api.conf"]
+          pattern: 'location ~ \^\(/login\|/registration\)\(/\|\$\) \{\s+root /var/www/html;\s+try_files /public.html =404;\s+add_header Cache-Control "no-cache";\s+\}\s+location ~ \^\(\?!/health/'
+
+  - it: members only, leaves django's own admin and accounts pages to django
+    set:
+      enabled: true
+      lifecycle: dev
+      app_code: test
+      domain: example.com
+      django:
+        enabled: true
+      members_only:
+        enabled: true
+    asserts:
+      - documentIndex: 1
+        matchRegex:
+          path: data["api.conf"]
+          pattern: 'location ~ \^\(\?!/health/\|/sitemap\|/admin/\|/accounts/\)\[\^\.\]\*\$ \{'
