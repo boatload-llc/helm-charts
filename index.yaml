@@ -2077,6 +2077,16 @@ entries:
   web-app:
   - apiVersion: v2
     appVersion: 1.0.0
+    created: "2026-12-18T05:03:17.746528729Z"
+    description: A Helm chart for deploying web applications
+    digest: ba7b0c0316ad1b2295eda7492caad50fbb9a40592a437ede4c5dec688ae94a9e
+    name: web-app
+    type: application
+    urls:
+    - https://github.com/boatload-llc/helm-charts/releases/download/web-app-0.4.87/web-app-0.4.87.tgz
+    version: 0.4.87
+  - apiVersion: v2
+    appVersion: 1.0.0
     created: "2026-12-12T05:47:57.70443876Z"
     description: A Helm chart for deploying web applications
     digest: 5dcee4f27f92367d85e2a291f5f137894bfca1765587c1391170bb73fe158d8c
