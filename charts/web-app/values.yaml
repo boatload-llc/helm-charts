@@ -205,6 +205,14 @@ django:
   enabled: true
   use_email: false
 
+members_only:
+  enabled: false
+  session_path: ""                    # api path answering 2xx to a visitor with a session, 401 without
+  sign_in_page: /login                # where a visitor without a session is sent, with ?next=<the page they asked for>
+  public_pages: [/login]              # pages anyone may open, each with everything under it; every other page needs a session
+  public_page_file: /public.html      # the file served for the public pages; /index.html is served for the others
+  files_path: /members/            # the app's built files, served only to a visitor with a session
+
 gin:
   input_path: /tmp/input
   enabled: false

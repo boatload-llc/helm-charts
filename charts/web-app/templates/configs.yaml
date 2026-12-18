@@ -65,6 +65,44 @@ data:
         proxy_pass http://api-svc.{{ .Release.Namespace }}.svc;
     }
 
+    {{- with .Values.members_only }}
+    {{- if .enabled }}
+
+    location = /_member_session {
+        internal;
+        proxy_pass http://api-svc.{{ $.Release.Namespace }}.svc{{ .session_path }};
+        proxy_pass_request_body off;
+        proxy_set_header Content-Length "";
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location ^~ {{ .files_path }} {
+        auth_request /_member_session;
+        root /var/www/html;
+        add_header Cache-Control "private, no-store";
+    }
+
+    location ~ ^({{ join "|" .public_pages }})(/|$) {
+        root /var/www/html;
+        try_files {{ .public_page_file }} =404;
+        add_header Cache-Control "no-cache";
+    }
+
+    location ~ ^(?!/health/|/sitemap{{ if $.Values.django.enabled }}|/admin/|/accounts/{{ end }})[^.]*$ {
+        auth_request /_member_session;
+        error_page 401 = @sign_in;
+        root /var/www/html;
+        try_files /index.html =404;
+        add_header Cache-Control "private, no-store";
+    }
+
+    location @sign_in {
+        return 302 {{ .sign_in_page }}?next=$request_uri;
+    }
+    {{- end }}
+    {{- end }}
+
     {{- if .Values.django.enabled }}
     location /admin/ {
         proxy_set_header Host {{ include "subdomain" . }};
