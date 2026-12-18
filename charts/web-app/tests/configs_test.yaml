@@ -182,6 +182,20 @@ tests:
           path: data["api.conf"]
           pattern: 'location @sign_in \{\s+return 302 /login\?next=\$request_uri;\s+\}'
 
+  - it: members only, sends them to the sign-in page on the host they came by, never to nginx's own port
+    set:
+      enabled: true
+      lifecycle: dev
+      app_code: test
+      domain: example.com
+      members_only:
+        enabled: true
+    asserts:
+      - documentIndex: 1
+        matchRegex:
+          path: data["api.conf"]
+          pattern: 'absolute_redirect off;\s+location @sign_in'
+
   - it: members only, serves the public pages and everything under them to anyone, before asking for a session
     set:
       enabled: true
